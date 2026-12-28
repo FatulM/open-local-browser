@@ -13,6 +13,12 @@ const {
     normalizeCustomBrowsers,
     normalizeEnabledBrowserIds
 } = require('./lib/browsers');
+const {
+    extensionContextEntries,
+    getFileExtension,
+    isExtensionAllowed,
+    normalizeExtensions
+} = require('./lib/extensions');
 const { launchDetached } = require('./lib/process');
 
 const EXTENSIONS_CONTEXT_KEY = 'openLocalBrowser.supportedExtensions';
@@ -20,52 +26,6 @@ const BROWSER_CONTEXT_PREFIX = 'openLocalBrowser.browser.';
 
 function getConfiguration() {
     return vscode.workspace.getConfiguration('openLocalBrowser');
-}
-
-function normalizeExtensions(value) {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-
-    return [...new Set(value
-        .filter(item => typeof item === 'string')
-        .map(item => item.trim().toLowerCase())
-        .filter(Boolean)
-        .map(item => item.startsWith('.') ? item : `.${item}`))];
-}
-
-function extensionContextEntries(extensions) {
-    const entries = {};
-
-    for (const extension of extensions) {
-        const letters = extension.split('');
-        const positions = [];
-        for (let index = 0; index < letters.length; index += 1) {
-            if (/[a-z]/i.test(letters[index])) {
-                positions.push(index);
-            }
-        }
-
-        // Include all common mixed-case permutations for short extensions.
-        // For unusually long suffixes, include lower- and uppercase variants only.
-        if (positions.length <= 10) {
-            const combinations = 1 << positions.length;
-            for (let mask = 0; mask < combinations; mask += 1) {
-                const variant = letters.slice();
-                positions.forEach((position, bit) => {
-                    variant[position] = (mask & (1 << bit))
-                        ? variant[position].toUpperCase()
-                        : variant[position].toLowerCase();
-                });
-                entries[variant.join('')] = true;
-            }
-        } else {
-            entries[extension] = true;
-            entries[extension.toUpperCase()] = true;
-        }
-    }
-
-    return entries;
 }
 
 async function refreshContextKeys() {
@@ -113,9 +73,9 @@ async function validateTarget(uri) {
         return false;
     }
 
-    const extension = path.extname(uri.fsPath).toLowerCase();
+    const extension = getFileExtension(uri.fsPath);
     const allowedExtensions = normalizeExtensions(getConfiguration().get('extensions', []));
-    if (!allowedExtensions.includes(extension)) {
+    if (!isExtensionAllowed(uri.fsPath, allowedExtensions)) {
         vscode.window.showWarningMessage(`The file type "${extension || '(no extension)'}" is not enabled in Open Local Browser settings.`);
         return false;
     }
