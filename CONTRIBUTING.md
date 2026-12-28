@@ -9,7 +9,13 @@ Thanks for considering a contribution!
 3. Never interpolate a user-controlled path or setting into a shell command. Pass executable arguments as arrays.
 4. Update `README.md` and `DESIGN.md` when settings, browser presets, platform support, or launch behavior changes.
 5. Run `npm run check` and `npm test`.
-6. Test in an Extension Development Host. Browser launch changes should be tested on the platform(s) they affect.
+6. Test in an Extension Development Host. Browser launch changes should be tested on the platform(s) they affect; unit tests use injected process launching and do not launch real browsers.
+
+## Testing
+
+`npm run check` verifies the JavaScript syntax. `npm test` runs the manifest/architecture checks in `test/validate-manifest.js` and the dependency-free `node:test` unit tests in `test/*.test.js`.
+
+Automated tests cover extension normalization and bounded context-key generation, built-in and custom browser configuration, argument expansion, and process-launch error handling. They do not require installed browsers. Changes that affect real browser launching or Explorer menu rendering still require manual verification in an Extension Development Host on each affected operating system (macOS, Linux, and Windows). CI runs the same automated checks on all three platforms with Node.js 22.
 
 ## Adding a built-in browser
 

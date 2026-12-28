@@ -11,6 +11,8 @@ The extension opens local files directly in desktop browsers using their `file:/
 - A browser picker for enabled built-in browsers and user-defined custom browsers.
 - An editable, case-insensitive file-extension allowlist.
 - macOS, Linux, and Windows support, with platform-specific launch handling for built-in browsers.
+- Bounded Explorer context-key generation for large extension lists and long file extensions.
+- Dependency-free automated tests using Node.js's built-in test runner.
 - No runtime npm dependencies, no webview, no telemetry, and no shell command interpolation.
 
 Only Chrome is enabled by default. The other built-in browsers are opt-in in VS Code settings. Browser availability and install paths vary by operating system and installation method; see [Browser support and troubleshooting](#browser-support-and-troubleshooting).
@@ -71,6 +73,14 @@ The list of file extensions that receive browser context-menu actions. A leading
 ```json
 [".html", ".htm", ".pdf", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"]
 ```
+
+Command validation lowercases both the configured extensions and the selected file's extension, so any capitalization is accepted. Explorer menu visibility is controlled by VS Code context keys, which match extension names case-sensitively. The extension therefore publishes a bounded set of capitalization variants for each configured extension:
+
+- At most 32 variants are generated per extension, with an overall budget of 4096 context entries that shrinks the per-extension allowance when many extensions are configured.
+- Short extensions get every capitalization combination (for example, `.html` includes `.hTmL` and `.HTmL`).
+- Longer extensions get lowercase, uppercase, common capitalized variants, and as many mixed-case combinations as fit within the limit. The limit is generous for typical suffixes but finite for extensions with many alphabetic characters (including extensions longer than 10 letters).
+
+If a file uses an unusual mixed capitalization that is not among the generated variants, the Explorer menu entry can stay hidden even though the command handler would accept the file. Renaming the file to lowercase or conventional capitalization avoids this limitation. This bounded strategy keeps context updates responsive when many extensions are configured.
 
 ### `openLocalBrowser.enabledBrowsers`
 
@@ -134,7 +144,16 @@ Placeholders:
 - `{uri}` becomes the selected file's encoded `file://` URL (recommended for browsers).
 - `{file}` becomes the selected file's absolute filesystem path (available for launchers that require a path).
 
-The extension passes the command and arguments directly to the operating system process API; it does not invoke a shell. Use an executable name available on `PATH` or an absolute executable path. Custom-browser settings are machine-specific when executable paths differ between operating systems, so consider using per-machine settings for those entries.
+The extension passes the command and arguments directly to the operating system process API; it does not invoke a shell. Use an executable name available on `PATH` or an absolute executable path. An argument containing spaces is one array element, for example `["-a", "Google Chrome Beta", "{uri}"]`; it is never split or interpreted by a shell. Custom-browser settings are machine-specific when executable paths differ between operating systems, so consider using per-machine settings for those entries.
+
+Custom browser entries are validated when settings are read:
+
+- `id` must be a lowercase identifier and must not duplicate a built-in browser ID or another custom browser ID.
+- `label` and `command` must be non-empty strings.
+- `args` must be an array of strings (if omitted, it defaults to `["{uri}"]`).
+- Null bytes are rejected in `command` and every argument.
+
+Invalid entries are ignored and reported in a warning notification with an explanation. If a custom browser process cannot be started, including malformed commands or arguments, the extension shows an error notification with the underlying launch error instead of leaving an unhandled failure.
 
 ## Browser support and troubleshooting
 
@@ -145,6 +164,8 @@ The extension supplies conventional launch names and common Windows installation
 - **Windows:** the extension checks common installation locations and then tries the browser executable name through `PATH`.
 
 If a built-in browser does not launch, add a custom entry with the exact executable path and arguments for your installation. For a missing or differently named macOS app, an `open -a` custom entry is usually the easiest override.
+
+Process-launch failures are handled both when `spawn()` throws synchronously and when the child process reports an asynchronous error such as `ENOENT`. All browser-launch failures resolve to the same structured result and are shown as an actionable error notification; they do not escape as unhandled Promise rejections. Built-in Linux and Windows launchers try their configured candidate commands in order, continuing after `ENOENT` and stopping on other launch errors.
 
 The extension does not install browsers, modify the default browser, or change browser settings. Chrome's ability to display a file depends on Chrome's supported formats; this extension only starts the browser with the local `file://` URL.
 
@@ -164,8 +185,11 @@ Then, from the project root:
 
 ```bash
 npm run check
+npm test
 vsce package
 ```
+
+`npm test` runs the manifest validation and the dependency-free unit tests without requiring any installed browser. `vsce ls` can be used before packaging to inspect the files included in the VSIX.
 
 This creates `open-local-browser-0.1.0.vsix`. Install it with:
 
@@ -192,18 +216,28 @@ The `publisher` value in this repository is a placeholder namespace for local pa
 
 ```bash
 npm run check
+npm test
 ```
 
 - `package.json` declares commands, settings, and static Explorer menu contributions.
-- `extension.js` normalizes settings, updates dynamic context keys, validates selected local files, and launches the chosen browser.
+- `extension.js` integrates VS Code commands, settings, dynamic context keys, and browser launch flows.
+- `lib/process.js` validates process invocations and launches detached browser processes with consistent success/failure results.
+- `lib/extensions.js` normalizes extensions, validates file extensions, and generates bounded context-key variants.
+- `lib/browsers.js` defines built-in browser presets, validates custom browser settings, and expands custom arguments.
+- `test/validate-manifest.js` performs static manifest/architecture checks and runs the unit test files.
+- `test/*.test.js` contains `node:test` unit tests for extension matching, browser configuration, and process launching.
 - `DESIGN.md` documents the architecture and design decisions.
 - `AGENTS.md` contains repository guidance for coding agents and contributors.
+
+`npm test` does not require a browser installation or a VS Code Electron host. The test suite injects a fake `spawn` implementation and checks extension/browser configuration as pure functions. Automated tests cannot prove that a real browser launches correctly on a given machine; manual Extension Development Host smoke tests on macOS, Linux, and Windows remain part of release validation.
+
+GitHub Actions runs `npm run check`, validates `package.json`, and runs `npm test` on `ubuntu-latest`, `macos-latest`, and `windows-latest` with Node.js 22. The workflow uses least-privilege `contents: read` permissions, cancels superseded runs on the same ref, and pins `actions/checkout` and `actions/setup-node` to verified full-length commit SHAs managed by Dependabot.
 
 No dependency installation is required for local extension development. The only global tool needed to package a VSIX is `@vscode/vsce`.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Before submitting changes, run `npm run check` and test the extension in an Extension Development Host on each operating system affected by the change.
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Before submitting changes, run `npm run check` and `npm test`, then test the extension in an Extension Development Host on each operating system affected by the change. Browser-launch changes require manual browser verification on the affected platform; passing unit tests alone does not validate a real browser installation.
 
 ## License
 
