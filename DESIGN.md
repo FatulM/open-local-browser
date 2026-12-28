@@ -116,6 +116,8 @@ A built-in browser has a stable ID, display label, supported platform list, and 
 
 Custom browsers are objects with an ID, label, executable command, and optional argument array. `{uri}` and `{file}` placeholders are expanded in a single pass before process launch; `{uri}` is the preferred browser argument and resolves to an encoded `file://` URL. IDs are validated and cannot shadow built-in browser IDs.
 
+Retired integrations are removed rather than kept as stale presets. Arc was removed from the built-in presets, manifest commands, menus, and settings enum after its December 22, 2026 sunset; its former ID is no longer reserved, so users with a compatible executable can still add it (or any other browser) through `customBrowsers`. Chrome remains the only browser enabled by default, and all other built-in presets remain opt-in.
+
 ### Custom browser validation
 
 Runtime validation is stricter than the manifest schema because settings may contain hand-edited or malformed values:
@@ -228,9 +230,10 @@ If a browser is not stable enough for a built-in preset, recommend a custom brow
 | `test/validate-manifest.js` | Manifest identity/defaults, command/menu/built-in consistency, no shell execution, no HTTP server, required docs, and orchestration of unit test files |
 | `test/process-launch.test.js` | Successful fake spawn, synchronous `spawn()` exceptions, async child errors, missing executable (`ENOENT`), invalid commands/arguments, null-byte rejection, and consistent `{ ok, error }` results |
 | `test/extension-handling.test.js` | Extension normalization, leading-dot handling, duplicate removal, case-insensitive validation, mixed-case and long extensions, and bounded context-key generation for large configs |
-| `test/browser-config.test.js` | Built-in presets and platforms, ID normalization, enabled/disabled visibility, platform-specific strategies, custom browser validation (reserved/duplicate IDs, malformed commands/arguments/null bytes), `{uri}`/`{file}` substitution, spaces and shell metacharacters, Windows path construction |
+| `test/browser-config.test.js` | Built-in presets and platforms, retired Arc absence, ID normalization, enabled/disabled visibility, platform-specific strategies, custom browser validation (reserved/duplicate IDs, malformed commands/arguments/null bytes), `{uri}`/`{file}` substitution, spaces and shell metacharacters, Windows path construction |
+| `test/icon.test.js` | Manifest icon declaration, PNG signature and 1024×1024 RGBA dimensions, transparent rounded corners, `.vscodeignore` non-exclusion, and packaged VSIX icon/manifest consistency when a VSIX artifact is present |
 
-Process-launch tests inject a fake `spawn` through `launchDetached` options; no real browser is started. The test suite is deterministic across supported operating systems.
+Process-launch tests inject a fake `spawn` through `launchDetached` options; no real browser is started. The test suite is deterministic across supported operating systems. The icon test uses only Node.js built-ins and inspects the built VSIX archive when `open-local-browser-<version>.vsix` exists in the project root; the archive check is skipped when no local VSIX has been built, as in a clean CI checkout.
 
 ### Cross-platform CI
 
@@ -263,7 +266,17 @@ Automated tests passing does not prove that a real browser launches on a given m
 
 Run `npm run check` and `npm test` before manual testing. Release testing should include Extension Development Host smoke tests on macOS, Linux, and Windows.
 
-## 10. References
+## 10. Visual identity
+
+The official extension icon is `assets/icon.png`, a custom 1024×1024 RGBA PNG with transparent rounded-square corners. Its artwork shows a local source document with code brackets and an arrow pointing into a generic browser window with a globe, representing the extension's purpose: opening local files directly in a desktop browser using a `file://` URL without starting an HTTP server. It does not use any external browser brand logo or trademark.
+
+The icon is declared through the top-level `"icon": "assets/icon.png"` property in `package.json`. It is referenced from the README, kept in the repository under `assets/`, not excluded by `.vscodeignore`, and included in the VSIX at `extension/assets/icon.png`. `test/icon.test.js` validates the manifest reference, PNG structure, dimensions, transparent corners, packaging rules, and (when a VSIX has been built) the archived icon and manifest. No image-processing dependency is required for these checks; the tests use only Node.js built-ins.
+
+## 11. Distribution and release status
+
+Version 0.1.0 is distributed as a standalone GitHub-hosted VSIX (`open-local-browser-0.1.0.vsix`) built with `vsce package`. The `publisher` value in `package.json` (`open-local-browser-community`) is a provisional manifest identifier required for VSIX metadata; no Visual Studio Marketplace publisher account has been created and the extension is intentionally not published to the Marketplace. Installing the VSIX locally or from the GitHub Release does not require Marketplace credentials. A future Marketplace release would require registering a publisher, aligning the manifest `publisher` value with that owned ID, and running `vsce publish` with a Personal Access Token.
+
+## 12. References
 
 - [VS Code when-clause contexts](https://code.visualstudio.com/api/references/when-clause-contexts)
 - [VS Code contribution points](https://code.visualstudio.com/api/references/contribution-points)

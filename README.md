@@ -1,4 +1,8 @@
-# Open Local Browser
+<p align="center">
+  <img src="assets/icon.png" width="160" alt="Open Local Browser icon">
+</p>
+
+<h1 align="center">Open Local Browser</h1>
 
 A small Visual Studio Code extension that adds browser launch actions to the file Explorer context menu. Right-click a local file such as an HTML document, PDF, SVG, image, or another configured file type and open it in a selected browser.
 
@@ -7,12 +11,12 @@ The extension opens local files directly in desktop browsers using their `file:/
 ## Features
 
 - **Open with Chrome** is enabled by default.
-- Optional direct context-menu actions for Chromium, Microsoft Edge, Firefox, Brave, Safari, Opera, Vivaldi, Arc, Zen Browser, Norton Neo, and Perplexity Comet.
+- Optional direct context-menu actions for Chromium, Microsoft Edge, Firefox, Brave, Safari, Opera, Vivaldi, Zen Browser, Norton Neo, and Perplexity Comet.
 - A browser picker for enabled built-in browsers and user-defined custom browsers.
 - An editable, case-insensitive file-extension allowlist.
 - macOS, Linux, and Windows support, with platform-specific launch handling for built-in browsers.
 - Bounded Explorer context-key generation for large extension lists and long file extensions.
-- Dependency-free automated tests using Node.js's built-in test runner.
+- Dependency-free automated tests using Node.js's built-in test runner, including extension icon and VSIX packaging validation.
 - No runtime npm dependencies, no webview, no telemetry, and no shell command interpolation.
 
 Only Chrome is enabled by default. The other built-in browsers are opt-in in VS Code settings. Browser availability and install paths vary by operating system and installation method; see [Browser support and troubleshooting](#browser-support-and-troubleshooting).
@@ -24,6 +28,22 @@ Only Chrome is enabled by default. The other built-in browsers are opt-in in VS 
 - At least one installed browser.
 
 This extension opens **local filesystem files directly** as `file://` URLs. No HTTP server, localhost port, proxy, or development-server process is started. Browser support for individual file formats and local-file security restrictions are determined by the browser itself.
+
+## Install from a GitHub-hosted VSIX
+
+Open Local Browser v0.1.0 is distributed as a standalone `open-local-browser-0.1.0.vsix` package attached to the [GitHub release](https://github.com/FatulM/open-local-browser/releases/tag/v0.1.0). It is **not** published to the Visual Studio Marketplace yet; the Marketplace publisher account has not been created.
+
+1. Download `open-local-browser-0.1.0.vsix` from the GitHub release.
+2. In VS Code, open the Command Palette and run **Extensions: Install from VSIX...**, then select the downloaded file.
+3. Reload VS Code if prompted.
+
+You can also install it from a terminal:
+
+```bash
+code --install-extension open-local-browser-0.1.0.vsix
+```
+
+See [Marketplace publisher status](#marketplace-publisher-status) for the distinction between local VSIX packaging and Marketplace publishing.
 
 ## Install from source
 
@@ -98,7 +118,6 @@ Available IDs:
 | `safari` | Safari | Disabled | macOS |
 | `opera` | Opera | Disabled | macOS, Linux, Windows |
 | `vivaldi` | Vivaldi | Disabled | macOS, Linux, Windows |
-| `arc` | Arc | Disabled | macOS, Windows |
 | `zen` | Zen Browser | Disabled | macOS, Linux, Windows |
 | `neo` | Norton Neo | Disabled | macOS, Linux, Windows |
 | `comet` | Perplexity Comet | Disabled | macOS, Windows |
@@ -173,23 +192,21 @@ The extension does not install browsers, modify the default browser, or change b
 
 The presets are based on the vendors' currently advertised desktop availability: [Norton Neo](https://www.neobrowser.ai/download) lists macOS, Windows, and Linux desktop downloads; [Perplexity Comet](https://www.perplexity.ai/comet) lists Mac and Windows desktop availability. These are launch presets, not a guarantee that the installed app uses the guessed executable or bundle name. Use a custom entry if your installation differs.
 
+### Retired browser: Arc
+
+Arc was officially sunset on December 22, 2026 ([Arc farewell](https://arc.net/farewell), [Arc sunset key dates](https://resources.arc.net/hc/en-us/articles/44412972248471-Arc-Sunset-Key-Dates-and-What-to-Expect)). It has been removed from the built-in browser presets, commands, and settings schema, and is no longer presented as a supported integration. If you still have a compatible executable or app launcher, you can add it through `openLocalBrowser.customBrowsers` like any other arbitrary browser command.
+
 ## Build a VSIX
 
-Install the VS Code Extension Manager once:
-
-```bash
-npm install --global @vscode/vsce
-```
-
-Then, from the project root:
+You can build the release package locally with `npx` or with an installed VS Code Extension Manager:
 
 ```bash
 npm run check
 npm test
-vsce package
+npx --yes @vscode/vsce package --out open-local-browser-0.1.0.vsix
 ```
 
-`npm test` runs the manifest validation and the dependency-free unit tests without requiring any installed browser. `vsce ls` can be used before packaging to inspect the files included in the VSIX.
+`npm test` runs the manifest validation and the dependency-free unit tests without requiring any installed browser. Once the VSIX exists in the project root, `npm test` also inspects the archive and verifies that the declared `assets/icon.png` icon and manifest are packaged correctly. `vsce ls` can be used before packaging to inspect the files included in the VSIX.
 
 This creates `open-local-browser-0.1.0.vsix`. Install it with:
 
@@ -199,18 +216,13 @@ code --install-extension open-local-browser-0.1.0.vsix
 
 You can also use **Extensions: Install from VSIX...** in VS Code.
 
-## Marketplace identity
+## Marketplace publisher status
 
-The extension slug in `package.json` is `open-local-browser`, and the display title is **Open Local Browser**. This project proposes `open-local-browser-community` as the publisher ID, so the Marketplace identifier will be `open-local-browser-community.open-local-browser` after you create and own that publisher. Publisher IDs are managed separately from the extension slug; if the proposed publisher ID is unavailable, replace the `publisher` field with a publisher ID that you own.
+The extension slug in `package.json` is `open-local-browser`, and the display title is **Open Local Browser**. The manifest currently uses `open-local-browser-community` as a provisional `publisher` value because VSIX metadata requires a publisher identifier. **No Visual Studio Marketplace publisher account has been created, and v0.1.0 is deliberately not published to the Marketplace.** The VS Code Marketplace identifier `open-local-browser-community.open-local-browser` is therefore not live or available for installation.
 
-## Publish to the Visual Studio Marketplace
+The GitHub-hosted VSIX release is independent of Marketplace publishing. `vsce package` builds a local installable VSIX without a Marketplace account; `vsce publish` uploads to the Marketplace and is intentionally not used for v0.1.0.
 
-1. Create a publisher at the [Visual Studio Marketplace publisher management page](https://marketplace.visualstudio.com/manage).
-2. Ensure the `publisher` field in `package.json` matches a publisher ID that you own. The project is preconfigured with the suggested ID `open-local-browser-community`; change it if you register a different ID.
-3. Create a Personal Access Token and follow the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
-4. Run `vsce package` to verify the package, then `vsce publish` when ready.
-
-The `publisher` value in this repository is a placeholder namespace for local packaging; you must own/use your publisher ID before Marketplace publishing.
+For a future Marketplace release, a real publisher would need to be created at the [Visual Studio Marketplace publisher management page](https://marketplace.visualstudio.com/manage), the `publisher` field would need to match that owned publisher ID (or be replaced if the provisional ID is unavailable), and publishing would require a Personal Access Token and the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension). Those steps are not required to install the GitHub-hosted VSIX.
 
 ## Development
 
@@ -219,21 +231,22 @@ npm run check
 npm test
 ```
 
-- `package.json` declares commands, settings, and static Explorer menu contributions.
+- `package.json` declares commands, settings, static Explorer menu contributions, metadata, and the `assets/icon.png` extension icon.
 - `extension.js` integrates VS Code commands, settings, dynamic context keys, and browser launch flows.
 - `lib/process.js` validates process invocations and launches detached browser processes with consistent success/failure results.
 - `lib/extensions.js` normalizes extensions, validates file extensions, and generates bounded context-key variants.
 - `lib/browsers.js` defines built-in browser presets, validates custom browser settings, and expands custom arguments.
+- `assets/icon.png` is the custom 1024×1024 RGBA PNG extension icon.
 - `test/validate-manifest.js` performs static manifest/architecture checks and runs the unit test files.
-- `test/*.test.js` contains `node:test` unit tests for extension matching, browser configuration, and process launching.
+- `test/*.test.js` contains `node:test` unit tests for extension matching, browser configuration, process launching, and icon/VSIX validation.
 - `DESIGN.md` documents the architecture and design decisions.
 - `AGENTS.md` contains repository guidance for coding agents and contributors.
 
-`npm test` does not require a browser installation or a VS Code Electron host. The test suite injects a fake `spawn` implementation and checks extension/browser configuration as pure functions. Automated tests cannot prove that a real browser launches correctly on a given machine; manual Extension Development Host smoke tests on macOS, Linux, and Windows remain part of release validation.
+`npm test` does not require a browser installation or a VS Code Electron host. The test suite injects a fake `spawn` implementation and checks extension/browser configuration as pure functions. When `open-local-browser-0.1.0.vsix` is present in the project root, the icon test also verifies the packaged archive; otherwise that archive check is skipped until you build the VSIX. Automated tests cannot prove that a real browser launches correctly on a given machine; manual Extension Development Host smoke tests on macOS, Linux, and Windows remain part of release validation.
 
 GitHub Actions runs `npm run check`, validates `package.json`, and runs `npm test` on `ubuntu-latest`, `macos-latest`, and `windows-latest` with Node.js 22. The workflow uses least-privilege `contents: read` permissions, cancels superseded runs on the same ref, and pins `actions/checkout` and `actions/setup-node` to verified full-length commit SHAs managed by Dependabot.
 
-No dependency installation is required for local extension development. The only global tool needed to package a VSIX is `@vscode/vsce`.
+No dependency installation is required for local extension development. Packaging a VSIX uses `@vscode/vsce` (either through `npx --yes @vscode/vsce` or a local/global install).
 
 ## Contributing
 

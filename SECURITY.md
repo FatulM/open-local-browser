@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not report security vulnerabilities in a public issue. Use GitHub's private vulnerability reporting feature if it is enabled for the repository, or contact the repository maintainers privately.
+Please do not report security vulnerabilities in a public issue. Use GitHub's private vulnerability reporting feature for `FatulM/open-local-browser` at <https://github.com/FatulM/open-local-browser/security/advisories/new> if it is enabled, or contact the repository maintainers privately through GitHub.
 
 ## Security design notes
 

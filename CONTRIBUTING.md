@@ -15,11 +15,11 @@ Thanks for considering a contribution!
 
 `npm run check` verifies the JavaScript syntax. `npm test` runs the manifest/architecture checks in `test/validate-manifest.js` and the dependency-free `node:test` unit tests in `test/*.test.js`.
 
-Automated tests cover extension normalization and bounded context-key generation, built-in and custom browser configuration, argument expansion, and process-launch error handling. They do not require installed browsers. Changes that affect real browser launching or Explorer menu rendering still require manual verification in an Extension Development Host on each affected operating system (macOS, Linux, and Windows). CI runs the same automated checks on all three platforms with Node.js 22.
+Automated tests cover extension normalization and bounded context-key generation, built-in and custom browser configuration, argument expansion, process-launch error handling, and extension icon metadata/PNG validation. When a locally built VSIX is present in the project root, the icon test also verifies the archived icon and manifest. The tests do not require installed browsers. Changes that affect real browser launching or Explorer menu rendering still require manual verification in an Extension Development Host on each affected operating system (macOS, Linux, and Windows). CI runs the same automated checks on all three platforms with Node.js 22.
 
 ## Adding a built-in browser
 
-Follow the steps in the **Extensibility** section of `DESIGN.md`. A browser preset should only claim support for platforms where its launch command is known and documented. If the executable name is uncertain, document the limitation and prefer custom-browser configuration.
+Follow the steps in the **Extensibility** section of `DESIGN.md`. A browser preset should only claim support for platforms where its launch command is known and documented. If the executable name is uncertain, document the limitation and prefer custom-browser configuration. Do not keep presets for retired or sunset browsers; users can still configure arbitrary local executables through `openLocalBrowser.customBrowsers`.
 
 ## Pull requests
 
