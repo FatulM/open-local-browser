@@ -90,7 +90,7 @@
       },
       {
         "command": "openLocalBrowser.open.neo",
-        "title": "Open with Norton Neo",
+        "title": "Open with BrowserOS neo",
         "category": "Open Local Browser"
       },
       {

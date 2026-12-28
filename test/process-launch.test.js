@@ -6,6 +6,7 @@ const { EventEmitter } = require('node:events');
 
 const {
     launchDetached,
+    launchMacOpen,
     validateProcessCommand
 } = require('../lib/process');
 
@@ -163,6 +164,46 @@ test('launchDetached rejects invalid argument arrays without spawning', async ()
     assert.match(nullByte.error.message, /index 1 must not contain null bytes/i);
 
     assert.equal(spawnCalled, false);
+});
+
+test('launchMacOpen passes bundle and application arguments directly to open', async () => {
+    let captured;
+    const result = await launchMacOpen(['-b', 'com.browseros.BrowserClaw', 'file:///tmp/a.html'], {
+        execFile(file, args, options, callback) {
+            captured = { file, args, options };
+            queueMicrotask(() => callback(null));
+        }
+    });
+
+    assert.deepEqual(result, { ok: true });
+    assert.equal(captured.file, '/usr/bin/open');
+    assert.deepEqual(captured.args, ['-b', 'com.browseros.BrowserClaw', 'file:///tmp/a.html']);
+    assert.equal(captured.options.windowsHide, true);
+    assert.equal(captured.options.shell, undefined);
+});
+
+test('launchMacOpen captures synchronous execFile exceptions', async () => {
+    const error = new Error('synchronous open failure');
+    const result = await launchMacOpen(['-a', 'Safari', 'file:///tmp/a.html'], {
+        execFile() {
+            throw error;
+        }
+    });
+
+    assert.equal(result.ok, false);
+    assert.equal(result.error, error);
+});
+
+test('launchMacOpen resolves asynchronous open failures', async () => {
+    const error = Object.assign(new Error('Unable to find application'), { code: 1 });
+    const result = await launchMacOpen(['-b', 'com.browseros.BrowserClaw', 'file:///tmp/a.html'], {
+        execFile(file, args, options, callback) {
+            queueMicrotask(() => callback(error));
+        }
+    });
+
+    assert.equal(result.ok, false);
+    assert.equal(result.error, error);
 });
 
 test('validateProcessCommand accepts valid commands and arguments', () => {

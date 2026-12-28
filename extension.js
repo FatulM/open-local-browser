@@ -1,7 +1,6 @@
 'use strict';
 
 const vscode = require('vscode');
-const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -19,7 +18,7 @@ const {
     isExtensionAllowed,
     normalizeExtensions
 } = require('./lib/extensions');
-const { launchDetached } = require('./lib/process');
+const { launchDetached, launchMacOpen } = require('./lib/process');
 
 const EXTENSIONS_CONTEXT_KEY = 'openLocalBrowser.supportedExtensions';
 const BROWSER_CONTEXT_PREFIX = 'openLocalBrowser.browser.';
@@ -94,18 +93,6 @@ async function validateTarget(uri) {
     return true;
 }
 
-function launchMacApplication(applicationName, fileUri) {
-    return new Promise(resolve => {
-        try {
-            execFile('/usr/bin/open', ['-a', applicationName, fileUri], { windowsHide: true }, error => {
-                resolve(error ? { ok: false, error } : { ok: true });
-            });
-        } catch (error) {
-            resolve({ ok: false, error });
-        }
-    });
-}
-
 async function launchFirstAvailable(commands, args) {
     let lastError;
     for (const command of commands) {
@@ -137,8 +124,10 @@ async function launchBuiltInBrowser(browserId, fileUri) {
     let result;
     if (!strategy) {
         result = { ok: false, error: new Error(`Unsupported operating system: ${process.platform}`) };
+    } else if (strategy.kind === 'mac-bundle') {
+        result = await launchMacOpen(['-b', strategy.bundleId, fileUri]);
     } else if (strategy.kind === 'mac-application') {
-        result = await launchMacApplication(strategy.applicationName, fileUri);
+        result = await launchMacOpen(['-a', strategy.applicationName, fileUri]);
     } else if (process.platform === 'win32') {
         const candidates = strategy.commands;
         const existingPaths = candidates.filter(candidate => path.isAbsolute(candidate) && fs.existsSync(candidate));

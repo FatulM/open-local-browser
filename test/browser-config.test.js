@@ -43,7 +43,9 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
         assert.ok(Array.isArray(browser.platforms) && browser.platforms.length > 0, `${id} should list platforms`);
 
         if (browser.platforms.includes('darwin')) {
-            assert.equal(typeof browser.macApplication, 'string', `${id} should have a macOS application name`);
+            const hasMacApplication = typeof browser.macApplication === 'string' && browser.macApplication.length > 0;
+            const hasMacBundleId = typeof browser.macBundleId === 'string' && browser.macBundleId.length > 0;
+            assert.ok(hasMacApplication || hasMacBundleId, `${id} should have a macOS application name or bundle identifier`);
         }
         if (browser.platforms.includes('linux')) {
             assert.ok(Array.isArray(browser.linuxCommands) && browser.linuxCommands.length > 0, `${id} should have Linux commands`);
@@ -57,6 +59,25 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
 
     assert.deepEqual(BUILT_IN_BROWSERS.safari.platforms, ['darwin']);
     assert.equal(BUILT_IN_BROWSERS.comet.platforms.includes('linux'), false);
+});
+
+test('BrowserOS neo uses the verified macOS bundle identifier and Linux launcher', () => {
+    const browser = BUILT_IN_BROWSERS.neo;
+
+    assert.equal(browser.label, 'BrowserOS neo');
+    assert.deepEqual(browser.platforms, ['darwin', 'linux']);
+    assert.equal(browser.macBundleId, 'com.browseros.BrowserClaw');
+    assert.equal(browser.macApplication, undefined);
+    assert.deepEqual(browser.linuxCommands, ['browserclaw']);
+    assert.deepEqual(getBuiltInLaunchStrategy('neo', 'darwin'), {
+        kind: 'mac-bundle',
+        bundleId: 'com.browseros.BrowserClaw'
+    });
+    assert.deepEqual(getBuiltInLaunchStrategy('neo', 'linux'), {
+        kind: 'detached-candidates',
+        commands: ['browserclaw']
+    });
+    assert.equal(getBuiltInLaunchStrategy('neo', 'win32'), null);
 });
 
 test('the retired Arc browser is not exposed as a built-in preset', () => {
