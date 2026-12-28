@@ -6,16 +6,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const source = fs.readFileSync(path.join(root, 'extension.js'), 'utf8');
-const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-const design = fs.readFileSync(path.join(root, 'DESIGN.md'), 'utf8');
+function readText(relativePath) {
+    return fs.readFileSync(path.join(root, relativePath), 'utf8').replace(/\r\n/g, '\n');
+}
+
+const manifest = JSON.parse(readText('package.json'));
+const source = readText('extension.js');
+const readme = readText('README.md');
+const design = readText('DESIGN.md');
 const runtimeSources = [
     ['extension.js', source],
     ...fs.readdirSync(path.join(root, 'lib'))
         .filter(name => name.endsWith('.js'))
         .sort()
-        .map(name => [`lib/${name}`, fs.readFileSync(path.join(root, 'lib', name), 'utf8')])
+        .map(name => [`lib/${name}`, readText(`lib/${name}`)])
 ];
 
 const { BUILT_IN_BROWSERS } = require(path.join(root, 'lib', 'browsers.js'));
@@ -94,7 +98,7 @@ assert.match(readme, /file:\/\//);
 assert.match(readme, /does not start a web server/i);
 assert.match(design, /file:\/\//);
 
-const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+const changelog = readText('CHANGELOG.md');
 assert.match(changelog, /^## 0\.1\.1 - 2026-12-28$/m, 'CHANGELOG must include the 0.1.1 release section');
 assert.match(changelog, /^## 0\.1\.0 - 2026-12-28$/m, 'CHANGELOG must preserve the 0.1.0 release history');
 assert.match(changelog, /\*\*Breaking configuration change:\*\*/, 'CHANGELOG must flag the breaking configuration change');
