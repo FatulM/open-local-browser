@@ -2,7 +2,7 @@
   "name": "open-local-browser",
   "displayName": "Open Local Browser",
   "description": "Open local files directly in desktop browsers as file:// URLs, without starting a server.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "open-local-browser-community",
   "license": "BSD-3-Clause",
   "icon": "assets/icon.png",

@@ -114,6 +114,8 @@ The extension exposes three settings:
 
 A built-in browser has a stable ID, display label, supported platform list, and platform-specific launch metadata. The user toggles built-ins by adding/removing IDs from `enabledBrowsers`. Enabled IDs are trimmed, lowercased, deduplicated, filtered to known built-in IDs, and further filtered by the current platform.
 
+BrowserOS neo has exactly one built-in identifier, `browseros-neo`, and is disabled by default. The older `neo` identifier is not a built-in ID, alias, or fallback, and the extension does not migrate settings automatically; a configured `neo` entry is ignored as an unknown ID. Custom browser IDs cannot use any built-in ID, including `browseros-neo`. BrowserOS neo is a separate product from regular BrowserOS and launches through its own verified identity rather than a guessed application name.
+
 Custom browsers are objects with an ID, label, executable command, and optional argument array. `{uri}` and `{file}` placeholders are expanded in a single pass before process launch; `{uri}` is the preferred browser argument and resolves to an encoded `file://` URL. IDs are validated and cannot shadow built-in browser IDs.
 
 Retired integrations are removed rather than kept as stale presets. Arc was removed from the built-in presets, manifest commands, menus, and settings enum after its December 22, 2026 sunset; its former ID is no longer reserved, so users with a compatible executable can still add it (or any other browser) through `customBrowsers`. Chrome remains the only browser enabled by default, and all other built-in presets remain opt-in.
@@ -144,7 +146,7 @@ flowchart TD
     A[Browser command handler] --> B[Validate executable and argument array]
     B -->|invalid command or null byte| X[Return ok:false error]
     B --> C{process.platform}
-    C -->|darwin| D[/usr/bin/open -a AppName file:// URL/]
+    C -->|darwin| D[/usr/bin/open -b BundleID or -a AppName file:// URL/]
     C -->|linux| E[Try known executable names with file:// URL]
     C -->|win32| F[Check common install paths, then PATH with file:// URL]
     D --> G[Report launch failure if open returns an error]
@@ -157,15 +159,15 @@ flowchart TD
 
 ### macOS
 
-The built-in launcher uses `/usr/bin/open -a <Application> <file-URL>` through `execFile`. This delegates application lookup and launch to macOS Launch Services. Application names can vary by release or installation channel; custom launchers can use `/usr/bin/open` with `-a` arguments to override the preset. The helper waits for the short-lived `open` process to return so that a missing app can be reported; synchronous `execFile` exceptions are also converted into the standard failure result.
+The built-in launcher uses `/usr/bin/open` through `execFile` with an argument array. Most presets pass `-a <Application> <file-URL>`, delegating application lookup and launch to macOS Launch Services. BrowserOS neo instead passes `-b com.browseros.BrowserClaw <file-URL>`, using the verified bundle identifier from its official app packaging so it launches BrowserOS neo rather than regular BrowserOS. Application names can vary by release or installation channel; custom launchers can use `/usr/bin/open` with `-a` arguments to override the preset. The helper waits for the short-lived `open` process to return so that a missing app can be reported; synchronous `execFile` exceptions are also converted into the standard failure result. `launchMacOpen` in `lib/process.js` takes an injectable `execFile` for tests and never enables a shell.
 
 ### Linux
 
-The launcher tries conventional executable names through `PATH` and passes the encoded `file://` URL, for example `google-chrome`, `chromium`, or `firefox`. Distribution packaging can use different names, so custom browsers provide an escape hatch. Candidate commands are tried in order; `ENOENT` continues to the next candidate while other errors stop the search.
+The launcher tries conventional executable names through `PATH` and passes the encoded `file://` URL, for example `google-chrome`, `chromium`, or `firefox`. Distribution packaging can use different names, so custom browsers provide an escape hatch. Candidate commands are tried in order; `ENOENT` continues to the next candidate while other errors stop the search. BrowserOS neo uses the single verified `browserclaw` launcher installed by its official DEB package; a Linux AppImage is not added to `PATH` and can be configured through `customBrowsers`.
 
 ### Windows
 
-The launcher checks common per-user and machine-wide installation paths for known browsers (built with Windows path semantics), then tries the conventional executable name through `PATH`. The selected encoded `file://` URL is passed as a separate argument. Browser installation paths vary; the custom-browser setting supports alternate paths.
+The launcher checks common per-user and machine-wide installation paths for known browsers (built with Windows path semantics), then tries the conventional executable name through `PATH`. The selected encoded `file://` URL is passed as a separate argument. Browser installation paths vary; the custom-browser setting supports alternate paths. BrowserOS neo has no built-in Windows launcher because its installed executable location has not been verified from an official installer; Windows users can add a custom browser entry pointing at their installation.
 
 ### Process lifecycle and error contract
 
@@ -199,7 +201,8 @@ Likely failures include an uninstalled browser, an executable not on `PATH`, a b
 
 Known limitations:
 
-- Built-in browser executable names and macOS application names are conventional guesses and can differ by vendor channel or package manager; custom browser entries cover those cases.
+- Built-in browser executable names and macOS application names are conventional guesses and can differ by vendor channel or package manager; custom browser entries cover those cases. BrowserOS neo is the exception where launchers are based on verified official identifiers (bundle ID `com.browseros.BrowserClaw` on macOS and the `browserclaw` DEB launcher on Linux), with platforms whose paths are not verified intentionally left without a built-in preset.
+- BrowserOS neo has no built-in Windows preset or Linux AppImage preset, and the extension does not automatically migrate the removed `neo` setting ID to `browseros-neo`.
 - The extension does not verify that a browser actually opened the file after a successful process spawn.
 - Explorer context-menu visibility for long extensions with arbitrary mixed capitalization is bounded by the context-key strategy described in section 3. Command validation remains case-insensitive.
 - Automated tests use injected process launching and pure configuration helpers; they do not install or launch real browsers.
@@ -227,13 +230,13 @@ If a browser is not stable enough for a built-in preset, recommend a custom brow
 
 | Test file | Coverage |
 |---|---|
-| `test/validate-manifest.js` | Manifest identity/defaults, command/menu/built-in consistency, no shell execution, no HTTP server, required docs, and orchestration of unit test files |
-| `test/process-launch.test.js` | Successful fake spawn, synchronous `spawn()` exceptions, async child errors, missing executable (`ENOENT`), invalid commands/arguments, null-byte rejection, and consistent `{ ok, error }` results |
+| `test/validate-manifest.js` | Manifest identity/defaults/version, command/menu/built-in consistency, `browseros-neo`-only identity and absence of the removed `neo` preset, no shell execution, no HTTP server, required docs, BrowserOS neo documentation/configuration-change checks, and orchestration of unit test files |
+| `test/process-launch.test.js` | Successful fake spawn, synchronous `spawn()` exceptions, async child errors, missing executable (`ENOENT`), invalid commands/arguments, null-byte rejection, consistent `{ ok, error }` results, and `launchMacOpen` direct argument arrays plus sync/async failure handling |
 | `test/extension-handling.test.js` | Extension normalization, leading-dot handling, duplicate removal, case-insensitive validation, mixed-case and long extensions, and bounded context-key generation for large configs |
-| `test/browser-config.test.js` | Built-in presets and platforms, retired Arc absence, ID normalization, enabled/disabled visibility, platform-specific strategies, custom browser validation (reserved/duplicate IDs, malformed commands/arguments/null bytes), `{uri}`/`{file}` substitution, spaces and shell metacharacters, Windows path construction |
+| `test/browser-config.test.js` | Built-in presets and platforms, BrowserOS neo single definition/verified launchers/opt-in default, legacy `neo` non-resolution and non-alias behavior, retired Arc absence, ID normalization, enabled/disabled visibility, platform-specific strategies, custom browser validation (reserved/duplicate IDs including `browseros-neo`, malformed commands/arguments/null bytes), `{uri}`/`{file}` substitution, spaces and shell metacharacters, Windows path construction |
 | `test/icon.test.js` | Manifest icon declaration, PNG signature and 1024×1024 RGBA dimensions, transparent rounded corners, `.vscodeignore` non-exclusion, and packaged VSIX icon/manifest consistency when a VSIX artifact is present |
 
-Process-launch tests inject a fake `spawn` through `launchDetached` options; no real browser is started. The test suite is deterministic across supported operating systems. The icon test uses only Node.js built-ins and inspects the built VSIX archive when `open-local-browser-<version>.vsix` exists in the project root; the archive check is skipped when no local VSIX has been built, as in a clean CI checkout.
+Process-launch tests inject a fake `spawn` through `launchDetached` options and a fake `execFile` through `launchMacOpen` options; no real browser is started. The test suite is deterministic across supported operating systems. The icon test uses only Node.js built-ins and inspects the built VSIX archive when `open-local-browser-<version>.vsix` exists in the project root; the archive check is skipped when no local VSIX has been built, as in a clean CI checkout.
 
 ### Cross-platform CI
 
@@ -274,10 +277,13 @@ The icon is declared through the top-level `"icon": "assets/icon.png"` property 
 
 ## 11. Distribution and release status
 
-Version 0.1.0 is distributed as a standalone GitHub-hosted VSIX (`open-local-browser-0.1.0.vsix`) built with `vsce package`. The `publisher` value in `package.json` (`open-local-browser-community`) is a provisional manifest identifier required for VSIX metadata; no Visual Studio Marketplace publisher account has been created and the extension is intentionally not published to the Marketplace. Installing the VSIX locally or from the GitHub Release does not require Marketplace credentials. A future Marketplace release would require registering a publisher, aligning the manifest `publisher` value with that owned ID, and running `vsce publish` with a Personal Access Token.
+Version 0.1.1 is distributed as a standalone GitHub-hosted VSIX (`open-local-browser-0.1.1.vsix`) built with `vsce package`, superseding the v0.1.0 release. The `publisher` value in `package.json` (`open-local-browser-community`) is a provisional manifest identifier required for VSIX metadata; no Visual Studio Marketplace publisher account has been created and the extension is intentionally not published to the Marketplace. Installing the VSIX locally or from the GitHub Release does not require Marketplace credentials. A future Marketplace release would require registering a publisher, aligning the manifest `publisher` value with that owned ID, and running `vsce publish` with a Personal Access Token.
 
 ## 12. References
 
 - [VS Code when-clause contexts](https://code.visualstudio.com/api/references/when-clause-contexts)
 - [VS Code contribution points](https://code.visualstudio.com/api/references/contribution-points)
 - [VS Code extension API](https://code.visualstudio.com/api)
+- [BrowserOS neo website](https://www.browseros.com/)
+- [BrowserOS neo documentation](https://docs.browseros.com/)
+- [BrowserOS neo source and packaging](https://github.com/browseros-ai/BrowserOS)

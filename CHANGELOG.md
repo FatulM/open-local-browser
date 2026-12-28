@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-28
+
+### Fixed
+
+- Corrected the built-in Neo integration to target **BrowserOS neo** instead of Norton Neo, including its display name and platform launch configuration.
+- BrowserOS neo on macOS now launches through its verified bundle identifier (`com.browseros.BrowserClaw`) with `/usr/bin/open -b`, rather than a guessed application name.
+
+### Changed
+
+- **Breaking configuration change:** The BrowserOS neo built-in identifier is now `browseros-neo`. The previous `neo` identifier is no longer supported or accepted as an alias, and no automatic settings migration is performed. Users who previously enabled BrowserOS neo with `neo` must update `openLocalBrowser.enabledBrowsers` to use `browseros-neo`.
+- BrowserOS neo remains disabled by default; Chrome remains the only default-enabled browser.
+- Custom browser entries cannot use the reserved `browseros-neo` ID; `neo` is no longer a reserved built-in ID.
+- The built-in BrowserOS neo preset supports verified launchers on macOS and Linux (the `browserclaw` launcher from the official DEB package). Windows and Linux AppImage installations are documented for use through `customBrowsers`.
+- Updated the documented settings example to include Safari and `.txt` files, with a note that Safari is macOS only.
+- Documented BrowserOS neo installation (including Homebrew), its distinction from regular BrowserOS, and the configuration change for existing users.
+
+### Added
+
+- Regression tests covering BrowserOS neo identity, its single built-in definition, macOS bundle-ID launch arguments, Linux launcher configuration, `neo` non-resolution/non-alias behavior, reserved custom IDs, and synchronous/asynchronous launcher failures.
+
 ## 0.1.0 - 2026-12-28
 
 ### Added

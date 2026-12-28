@@ -11,7 +11,7 @@ The extension opens local files directly in desktop browsers using their `file:/
 ## Features
 
 - **Open with Chrome** is enabled by default.
-- Optional direct context-menu actions for Chromium, Microsoft Edge, Firefox, Brave, Safari, Opera, Vivaldi, Zen Browser, Norton Neo, and Perplexity Comet.
+- Optional direct context-menu actions for Chromium, Microsoft Edge, Firefox, Brave, Safari, Opera, Vivaldi, Zen Browser, BrowserOS neo, and Perplexity Comet.
 - A browser picker for enabled built-in browsers and user-defined custom browsers.
 - An editable, case-insensitive file-extension allowlist.
 - macOS, Linux, and Windows support, with platform-specific launch handling for built-in browsers.
@@ -31,16 +31,16 @@ This extension opens **local filesystem files directly** as `file://` URLs. No H
 
 ## Install from a GitHub-hosted VSIX
 
-Open Local Browser v0.1.0 is distributed as a standalone `open-local-browser-0.1.0.vsix` package attached to the [GitHub release](https://github.com/FatulM/open-local-browser/releases/tag/v0.1.0). It is **not** published to the Visual Studio Marketplace yet; the Marketplace publisher account has not been created.
+Open Local Browser v0.1.1 is distributed as a standalone `open-local-browser-0.1.1.vsix` package attached to the [GitHub release](https://github.com/FatulM/open-local-browser/releases/tag/v0.1.1). It is **not** published to the Visual Studio Marketplace yet; the Marketplace publisher account has not been created.
 
-1. Download `open-local-browser-0.1.0.vsix` from the GitHub release.
+1. Download `open-local-browser-0.1.1.vsix` from the GitHub release.
 2. In VS Code, open the Command Palette and run **Extensions: Install from VSIX...**, then select the downloaded file.
 3. Reload VS Code if prompted.
 
 You can also install it from a terminal:
 
 ```bash
-code --install-extension open-local-browser-0.1.0.vsix
+code --install-extension open-local-browser-0.1.1.vsix
 ```
 
 See [Marketplace publisher status](#marketplace-publisher-status) for the distinction between local VSIX packaging and Marketplace publishing.
@@ -123,10 +123,10 @@ Available IDs:
 | `opera` | Opera | Disabled | macOS, Linux, Windows |
 | `vivaldi` | Vivaldi | Disabled | macOS, Linux, Windows |
 | `zen` | Zen Browser | Disabled | macOS, Linux, Windows |
-| `neo` | Norton Neo | Disabled | macOS, Linux, Windows |
+| `browseros-neo` | BrowserOS neo | Disabled | macOS, Linux |
 | `comet` | Perplexity Comet | Disabled | macOS, Windows |
 
-A browser is shown only when it is enabled and the current operating system has a launch preset for it. Availability of the browser itself still depends on whether it is installed.
+A browser is shown only when it is enabled and the current operating system has a launch preset for it. Availability of the browser itself still depends on whether it is installed. BrowserOS neo is a separate install from regular BrowserOS; see [About BrowserOS neo and Comet](#about-browseros-neo-and-comet) for installation and the supported launch presets.
 
 ### Custom browsers
 
@@ -182,19 +182,48 @@ Invalid entries are ignored and reported in a warning notification with an expla
 
 The extension supplies conventional launch names and common Windows installation paths. Browser vendors and package maintainers can change executable names, bundle names, or install locations. In particular, alternate channels, portable builds, enterprise installs, and per-user Linux packages may need a custom-browser entry.
 
-- **macOS:** built-in presets use `/usr/bin/open -a <Application> <file-URL>`.
-- **Linux:** the extension tries common executable names (for example, `google-chrome`, `chromium`, or `firefox`). Ensure the browser executable is on `PATH`.
-- **Windows:** the extension checks common installation locations and then tries the browser executable name through `PATH`.
+- **macOS:** built-in presets use `/usr/bin/open -a <Application> <file-URL>`. BrowserOS neo uses its verified bundle identifier with `/usr/bin/open -b com.browseros.BrowserClaw <file-URL>`.
+- **Linux:** the extension tries common executable names (for example, `google-chrome`, `chromium`, or `firefox`). BrowserOS neo uses the verified `browserclaw` launcher provided by its official DEB package. Ensure the browser executable is on `PATH`.
+- **Windows:** the extension checks common installation locations and then tries the browser executable name through `PATH`. BrowserOS neo does not have a built-in Windows launcher because its installed executable path is not verified; use a custom browser entry for that installation.
 
-If a built-in browser does not launch, add a custom entry with the exact executable path and arguments for your installation. For a missing or differently named macOS app, an `open -a` custom entry is usually the easiest override.
+If a built-in browser does not launch, add a custom entry with the exact executable path and arguments for your installation. For a missing or differently named macOS app, an `open -a` custom entry is usually the easiest override. For a Linux AppImage, point a custom entry at the AppImage file.
 
 Process-launch failures are handled both when `spawn()` throws synchronously and when the child process reports an asynchronous error such as `ENOENT`. All browser-launch failures resolve to the same structured result and are shown as an actionable error notification; they do not escape as unhandled Promise rejections. Built-in Linux and Windows launchers try their configured candidate commands in order, continuing after `ENOENT` and stopping on other launch errors.
 
 The extension does not install browsers, modify the default browser, or change browser settings. Chrome's ability to display a file depends on Chrome's supported formats; this extension only starts the browser with the local `file://` URL.
 
-### About Neo and Comet
+### About BrowserOS neo and Comet
 
-The presets are based on the vendors' currently advertised desktop availability: [Norton Neo](https://www.neobrowser.ai/download) lists macOS, Windows, and Linux desktop downloads; [Perplexity Comet](https://www.perplexity.ai/comet) lists Mac and Windows desktop availability. These are launch presets, not a guarantee that the installed app uses the guessed executable or bundle name. Use a custom entry if your installation differs.
+[BrowserOS neo](https://www.browseros.com/) is a separate browser product from regular BrowserOS. It uses its own application identity: on macOS the app bundle identifier is `com.browseros.BrowserClaw`, and the Linux DEB package provides the `browserclaw` launcher.
+
+- Official website: [browseros.com](https://www.browseros.com/)
+- Downloads: [browseros.com/download](https://www.browseros.com/download/)
+- Documentation: [docs.browseros.com](https://docs.browseros.com/)
+- Source code: [browseros-ai/BrowserOS](https://github.com/browseros-ai/BrowserOS)
+- Homebrew tap: [browseros-ai/homebrew-tap](https://github.com/browseros-ai/homebrew-tap)
+
+BrowserOS neo is available for macOS (Universal, macOS 12 or later), Windows (x64), and Linux (x64 and ARM64, AppImage and DEB). Downloads include `BrowserOS_neo.dmg` for macOS, `BrowserOS_neo_installer.exe` for Windows x64, and `BrowserOS_neo.AppImage` / `BrowserOS_neo.deb` (plus `-arm64` variants) for Linux. Download an installer from the official download page, or install the macOS app with Homebrew:
+
+```bash
+brew tap browseros-ai/tap
+brew install --cask browseros-neo
+```
+
+The built-in preset is enabled by adding `browseros-neo` to `openLocalBrowser.enabledBrowsers`; it remains disabled by default and Chrome remains the only default-enabled browser:
+
+```json
+{
+  "openLocalBrowser.enabledBrowsers": ["chrome", "browseros-neo"]
+}
+```
+
+The built-in preset supports macOS and Linux installations from the DEB package. The Linux AppImage is not installed on `PATH` by default, and the Windows installed executable path is not verified, so use a [custom browser entry](#custom-browsers) with the exact AppImage or Windows executable path and `{uri}` for those installations.
+
+**Configuration change:** The built-in BrowserOS neo identifier is now `browseros-neo`. The previous identifier `neo` is no longer supported. Users who previously enabled BrowserOS neo using `neo` must update their `openLocalBrowser.enabledBrowsers` setting.
+
+The extension does not modify or migrate VS Code settings automatically. `neo` is not an alias or fallback and does not enable BrowserOS neo; it is treated as an unknown built-in ID. Custom browser entries cannot use the reserved `browseros-neo` ID.
+
+[Perplexity Comet](https://www.perplexity.ai/comet) is available on macOS and Windows; its preset is limited to those platforms. These are launch presets, not a guarantee that every installation method uses the same executable path. Use a custom entry if your installation differs.
 
 ### Retired browser: Arc
 
@@ -207,24 +236,24 @@ You can build the release package locally with `npx` or with an installed VS Cod
 ```bash
 npm run check
 npm test
-npx --yes @vscode/vsce package --out open-local-browser-0.1.0.vsix
+npx --yes @vscode/vsce package --out open-local-browser-0.1.1.vsix
 ```
 
 `npm test` runs the manifest validation and the dependency-free unit tests without requiring any installed browser. Once the VSIX exists in the project root, `npm test` also inspects the archive and verifies that the declared `assets/icon.png` icon and manifest are packaged correctly. `vsce ls` can be used before packaging to inspect the files included in the VSIX.
 
-This creates `open-local-browser-0.1.0.vsix`. Install it with:
+This creates `open-local-browser-0.1.1.vsix`. Install it with:
 
 ```bash
-code --install-extension open-local-browser-0.1.0.vsix
+code --install-extension open-local-browser-0.1.1.vsix
 ```
 
 You can also use **Extensions: Install from VSIX...** in VS Code.
 
 ## Marketplace publisher status
 
-The extension slug in `package.json` is `open-local-browser`, and the display title is **Open Local Browser**. The manifest currently uses `open-local-browser-community` as a provisional `publisher` value because VSIX metadata requires a publisher identifier. **No Visual Studio Marketplace publisher account has been created, and v0.1.0 is deliberately not published to the Marketplace.** The VS Code Marketplace identifier `open-local-browser-community.open-local-browser` is therefore not live or available for installation.
+The extension slug in `package.json` is `open-local-browser`, and the display title is **Open Local Browser**. The manifest currently uses `open-local-browser-community` as a provisional `publisher` value because VSIX metadata requires a publisher identifier. **No Visual Studio Marketplace publisher account has been created, and v0.1.1 is deliberately not published to the Marketplace.** The VS Code Marketplace identifier `open-local-browser-community.open-local-browser` is therefore not live or available for installation.
 
-The GitHub-hosted VSIX release is independent of Marketplace publishing. `vsce package` builds a local installable VSIX without a Marketplace account; `vsce publish` uploads to the Marketplace and is intentionally not used for v0.1.0.
+The GitHub-hosted VSIX release is independent of Marketplace publishing. `vsce package` builds a local installable VSIX without a Marketplace account; `vsce publish` uploads to the Marketplace and is intentionally not used for v0.1.1.
 
 For a future Marketplace release, a real publisher would need to be created at the [Visual Studio Marketplace publisher management page](https://marketplace.visualstudio.com/manage), the `publisher` field would need to match that owned publisher ID (or be replaced if the provisional ID is unavailable), and publishing would require a Personal Access Token and the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension). Those steps are not required to install the GitHub-hosted VSIX.
 
@@ -237,7 +266,7 @@ npm test
 
 - `package.json` declares commands, settings, static Explorer menu contributions, metadata, and the `assets/icon.png` extension icon.
 - `extension.js` integrates VS Code commands, settings, dynamic context keys, and browser launch flows.
-- `lib/process.js` validates process invocations and launches detached browser processes with consistent success/failure results.
+- `lib/process.js` validates process invocations, launches detached browser processes with consistent success/failure results, and runs the macOS `/usr/bin/open` launcher with injectable test hooks.
 - `lib/extensions.js` normalizes extensions, validates file extensions, and generates bounded context-key variants.
 - `lib/browsers.js` defines built-in browser presets, validates custom browser settings, and expands custom arguments.
 - `assets/icon.png` is the custom 1024×1024 RGBA PNG extension icon.
@@ -246,7 +275,7 @@ npm test
 - `DESIGN.md` documents the architecture and design decisions.
 - `AGENTS.md` contains repository guidance for coding agents and contributors.
 
-`npm test` does not require a browser installation or a VS Code Electron host. The test suite injects a fake `spawn` implementation and checks extension/browser configuration as pure functions. When `open-local-browser-0.1.0.vsix` is present in the project root, the icon test also verifies the packaged archive; otherwise that archive check is skipped until you build the VSIX. Automated tests cannot prove that a real browser launches correctly on a given machine; manual Extension Development Host smoke tests on macOS, Linux, and Windows remain part of release validation.
+`npm test` does not require a browser installation or a VS Code Electron host. The test suite injects fake `spawn` and `execFile` implementations and checks extension/browser configuration as pure functions. When `open-local-browser-0.1.1.vsix` is present in the project root, the icon test also verifies the packaged archive; otherwise that archive check is skipped until you build the VSIX. Automated tests cannot prove that a real browser launches correctly on a given machine; manual Extension Development Host smoke tests on macOS, Linux, and Windows remain part of release validation.
 
 GitHub Actions runs `npm run check`, validates `package.json`, and runs `npm test` on `ubuntu-latest`, `macos-latest`, and `windows-latest` with Node.js 22. The workflow uses least-privilege `contents: read` permissions, cancels superseded runs on the same ref, and pins `actions/checkout` and `actions/setup-node` to verified full-length commit SHAs managed by Dependabot.
 
