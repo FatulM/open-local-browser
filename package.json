@@ -1,0 +1,309 @@
+{
+  "name": "open-local-browser",
+  "displayName": "Open Local Browser",
+  "description": "Open local files directly in desktop browsers as file:// URLs, without starting a server.",
+  "version": "0.1.0",
+  "publisher": "open-local-browser-community",
+  "license": "BSD-3-Clause",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "browser",
+    "explorer",
+    "open with",
+    "html",
+    "pdf",
+    "svg"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "check": "node --check extension.js",
+    "test": "node test/validate-manifest.js"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "openLocalBrowser.choose",
+        "title": "Open Local File with Browser...",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.chrome",
+        "title": "Open with Chrome",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.chromium",
+        "title": "Open with Chromium",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.edge",
+        "title": "Open with Microsoft Edge",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.firefox",
+        "title": "Open with Firefox",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.brave",
+        "title": "Open with Brave",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.safari",
+        "title": "Open with Safari",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.opera",
+        "title": "Open with Opera",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.vivaldi",
+        "title": "Open with Vivaldi",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.arc",
+        "title": "Open with Arc",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.zen",
+        "title": "Open with Zen Browser",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.neo",
+        "title": "Open with Norton Neo",
+        "category": "Open Local Browser"
+      },
+      {
+        "command": "openLocalBrowser.open.comet",
+        "title": "Open with Perplexity Comet",
+        "category": "Open Local Browser"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "openLocalBrowser.choose",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions",
+          "group": "navigation@5"
+        },
+        {
+          "command": "openLocalBrowser.open.chrome",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.chromeVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.chromium",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.chromiumVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.edge",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.edgeVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.firefox",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.firefoxVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.brave",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.braveVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.safari",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.safariVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.opera",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.operaVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.vivaldi",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.vivaldiVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.arc",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.arcVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.zen",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.zenVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.neo",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.neoVisible",
+          "group": "navigation@6"
+        },
+        {
+          "command": "openLocalBrowser.open.comet",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.cometVisible",
+          "group": "navigation@6"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "openLocalBrowser.open.chrome",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.chromium",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.edge",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.firefox",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.brave",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.safari",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.opera",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.vivaldi",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.arc",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.zen",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.neo",
+          "when": "false"
+        },
+        {
+          "command": "openLocalBrowser.open.comet",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Open Local Browser",
+      "properties": {
+        "openLocalBrowser.extensions": {
+          "type": "array",
+          "default": [
+            ".html",
+            ".htm",
+            ".pdf",
+            ".svg",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".webp",
+            ".gif"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._+-]*$"
+          },
+          "uniqueItems": true,
+          "description": "File extensions shown in the Explorer context menu. A leading dot is optional. Matching is case-insensitive."
+        },
+        "openLocalBrowser.enabledBrowsers": {
+          "type": "array",
+          "default": [
+            "chrome"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "chrome",
+              "chromium",
+              "edge",
+              "firefox",
+              "brave",
+              "safari",
+              "opera",
+              "vivaldi",
+              "arc",
+              "zen",
+              "neo",
+              "comet"
+            ]
+          },
+          "uniqueItems": true,
+          "markdownDescription": "Built-in browsers to show as direct Explorer context-menu actions. Chrome is enabled by default; all others are opt-in."
+        },
+        "openLocalBrowser.customBrowsers": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "Additional browser launchers. These appear in **Open with Browser...**. The command is executed directly without a shell. Use `{uri}` for a file:// URL or `{file}` for an absolute filesystem path in arguments.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "command"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                "description": "Unique ID, not matching a built-in browser ID."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Name shown in the browser picker."
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Executable name or absolute path available on this machine."
+              },
+              "args": {
+                "type": "array",
+                "default": [
+                  "{uri}"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments passed to the executable. `{uri}` is replaced with the encoded file:// URL; `{file}` with the absolute filesystem path."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
