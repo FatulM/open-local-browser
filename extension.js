@@ -1,162 +1,22 @@
 'use strict';
 
 const vscode = require('vscode');
-const path = require('node:path');
-const { spawn, execFile } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const fs = require('node:fs');
+const path = require('node:path');
+
+const {
+    BUILT_IN_BROWSERS,
+    expandCustomArguments,
+    getBuiltInLaunchStrategy,
+    getEnabledBuiltInBrowsers,
+    normalizeCustomBrowsers,
+    normalizeEnabledBrowserIds
+} = require('./lib/browsers');
+const { launchDetached } = require('./lib/process');
 
 const EXTENSIONS_CONTEXT_KEY = 'openLocalBrowser.supportedExtensions';
 const BROWSER_CONTEXT_PREFIX = 'openLocalBrowser.browser.';
-
-const BUILT_IN_BROWSERS = {
-    chrome: {
-        label: 'Chrome',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Google Chrome',
-        linuxCommands: ['google-chrome', 'google-chrome-stable', 'chrome'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Google', 'Chrome', 'Application', 'chrome.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Google', 'Chrome', 'Application', 'chrome.exe'),
-            winInstallPath(env('PROGRAMFILES_X86'), 'Google', 'Chrome', 'Application', 'chrome.exe'),
-            'chrome.exe'
-        )
-    },
-    chromium: {
-        label: 'Chromium',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Chromium',
-        linuxCommands: ['chromium', 'chromium-browser', 'chromium-freeworld'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Chromium', 'Application', 'chrome.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Chromium', 'Application', 'chrome.exe'),
-            'chromium.exe',
-            'chrome.exe'
-        )
-    },
-    edge: {
-        label: 'Microsoft Edge',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Microsoft Edge',
-        linuxCommands: ['microsoft-edge', 'microsoft-edge-stable', 'microsoft-edge-beta'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('PROGRAMFILES_X86'), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-            winInstallPath(env('LOCALAPPDATA'), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-            'msedge.exe'
-        )
-    },
-    firefox: {
-        label: 'Firefox',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Firefox',
-        linuxCommands: ['firefox'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('PROGRAMFILES'), 'Mozilla Firefox', 'firefox.exe'),
-            winInstallPath(env('PROGRAMFILES_X86'), 'Mozilla Firefox', 'firefox.exe'),
-            winInstallPath(env('LOCALAPPDATA'), 'Mozilla Firefox', 'firefox.exe'),
-            'firefox.exe'
-        )
-    },
-    brave: {
-        label: 'Brave',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Brave Browser',
-        linuxCommands: ['brave-browser', 'brave-browser-stable', 'brave'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-            winInstallPath(env('PROGRAMFILES_X86'), 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
-            'brave.exe'
-        )
-    },
-    safari: {
-        label: 'Safari',
-        platforms: ['darwin'],
-        macApplication: 'Safari'
-    },
-    opera: {
-        label: 'Opera',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Opera',
-        linuxCommands: ['opera'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Programs', 'Opera', 'opera.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Opera', 'launcher.exe'),
-            winInstallPath(env('PROGRAMFILES_X86'), 'Opera', 'launcher.exe'),
-            'opera.exe'
-        )
-    },
-    vivaldi: {
-        label: 'Vivaldi',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Vivaldi',
-        linuxCommands: ['vivaldi-stable', 'vivaldi'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Vivaldi', 'Application', 'vivaldi.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Vivaldi', 'Application', 'vivaldi.exe'),
-            winInstallPath(env('PROGRAMFILES_X86'), 'Vivaldi', 'Application', 'vivaldi.exe'),
-            'vivaldi.exe'
-        )
-    },
-    arc: {
-        label: 'Arc',
-        platforms: ['darwin', 'win32'],
-        macApplication: 'Arc',
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Programs', 'Arc', 'Arc.exe'),
-            winInstallPath(env('LOCALAPPDATA'), 'Arc', 'Application', 'Arc.exe'),
-            'Arc.exe'
-        )
-    },
-    zen: {
-        label: 'Zen Browser',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Zen',
-        linuxCommands: ['zen', 'zen-browser'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Programs', 'Zen Browser', 'zen.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Zen Browser', 'zen.exe'),
-            'zen.exe'
-        )
-    },
-    neo: {
-        label: 'Norton Neo',
-        platforms: ['darwin', 'linux', 'win32'],
-        macApplication: 'Neo',
-        linuxCommands: ['neo', 'neo-browser'],
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Programs', 'Neo', 'Neo.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Neo', 'Neo.exe'),
-            'Neo.exe'
-        )
-    },
-    comet: {
-        label: 'Perplexity Comet',
-        platforms: ['darwin', 'win32'],
-        macApplication: 'Comet',
-        windowsCommands: () => windowsPaths(
-            winInstallPath(env('LOCALAPPDATA'), 'Programs', 'Comet', 'Comet.exe'),
-            winInstallPath(env('LOCALAPPDATA'), 'Perplexity', 'Comet', 'Application', 'Comet.exe'),
-            winInstallPath(env('PROGRAMFILES'), 'Comet', 'Comet.exe'),
-            'Comet.exe'
-        )
-    }
-};
-
-function env(name) {
-    if (name === 'PROGRAMFILES_X86') {
-        return process.env['ProgramFiles(x86)'] || process.env.PROGRAMFILES || '';
-    }
-    return process.env[name] || '';
-}
-
-function winInstallPath(base, ...parts) {
-    return base ? path.join(base, ...parts) : '';
-}
-
-function windowsPaths(...values) {
-    return values.filter(value => typeof value === 'string' && value.length > 0);
-}
 
 function getConfiguration() {
     return vscode.workspace.getConfiguration('openLocalBrowser');
@@ -211,7 +71,8 @@ function extensionContextEntries(extensions) {
 async function refreshContextKeys() {
     const config = getConfiguration();
     const extensions = normalizeExtensions(config.get('extensions', []));
-    const enabledBrowsers = new Set(config.get('enabledBrowsers', ['chrome']));
+    const enabledBrowsers = new Set(normalizeEnabledBrowserIds(config.get('enabledBrowsers', ['chrome'])));
+    const customConfig = normalizeCustomBrowsers(config.get('customBrowsers', []));
 
     await vscode.commands.executeCommand(
         'setContext',
@@ -227,6 +88,12 @@ async function refreshContextKeys() {
             'setContext',
             `${BROWSER_CONTEXT_PREFIX}${browserId}Visible`,
             visible
+        );
+    }
+
+    if (customConfig.errors.length > 0) {
+        vscode.window.showWarningMessage(
+            `Open Local Browser ignored invalid custom browser settings: ${customConfig.errors.join(' ')}`
         );
     }
 }
@@ -267,37 +134,15 @@ async function validateTarget(uri) {
     return true;
 }
 
-function launchDetached(command, args) {
-    return new Promise(resolve => {
-        let settled = false;
-        const child = spawn(command, args, {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: true
-        });
-
-        child.once('error', error => {
-            if (!settled) {
-                settled = true;
-                resolve({ ok: false, error });
-            }
-        });
-
-        child.once('spawn', () => {
-            if (!settled) {
-                settled = true;
-                child.unref();
-                resolve({ ok: true });
-            }
-        });
-    });
-}
-
 function launchMacApplication(applicationName, fileUri) {
     return new Promise(resolve => {
-        execFile('/usr/bin/open', ['-a', applicationName, fileUri], { windowsHide: true }, error => {
-            resolve(error ? { ok: false, error } : { ok: true });
-        });
+        try {
+            execFile('/usr/bin/open', ['-a', applicationName, fileUri], { windowsHide: true }, error => {
+                resolve(error ? { ok: false, error } : { ok: true });
+            });
+        } catch (error) {
+            resolve({ ok: false, error });
+        }
     });
 }
 
@@ -328,18 +173,19 @@ async function launchBuiltInBrowser(browserId, fileUri) {
         return;
     }
 
+    const strategy = getBuiltInLaunchStrategy(browserId, process.platform);
     let result;
-    if (process.platform === 'darwin') {
-        result = await launchMacApplication(browser.macApplication, fileUri);
-    } else if (process.platform === 'linux') {
-        result = await launchFirstAvailable(browser.linuxCommands || [], [fileUri]);
+    if (!strategy) {
+        result = { ok: false, error: new Error(`Unsupported operating system: ${process.platform}`) };
+    } else if (strategy.kind === 'mac-application') {
+        result = await launchMacApplication(strategy.applicationName, fileUri);
     } else if (process.platform === 'win32') {
-        const candidates = browser.windowsCommands ? browser.windowsCommands() : [];
+        const candidates = strategy.commands;
         const existingPaths = candidates.filter(candidate => path.isAbsolute(candidate) && fs.existsSync(candidate));
         const pathCommands = candidates.filter(candidate => !path.isAbsolute(candidate));
         result = await launchFirstAvailable([...existingPaths, ...pathCommands], [fileUri]);
     } else {
-        result = { ok: false, error: new Error(`Unsupported operating system: ${process.platform}`) };
+        result = await launchFirstAvailable(strategy.commands, [fileUri]);
     }
 
     if (!result.ok) {
@@ -350,41 +196,20 @@ async function launchBuiltInBrowser(browserId, fileUri) {
     }
 }
 
-function getCustomBrowsers() {
-    const configured = getConfiguration().get('customBrowsers', []);
-    if (!Array.isArray(configured)) {
-        return [];
-    }
-
-    const reservedIds = new Set(Object.keys(BUILT_IN_BROWSERS));
-    const seenIds = new Set();
-
-    return configured.filter(browser => {
-        if (!browser || typeof browser !== 'object') return false;
-        const id = typeof browser.id === 'string' ? browser.id.trim() : '';
-        const label = typeof browser.label === 'string' ? browser.label.trim() : '';
-        const command = typeof browser.command === 'string' ? browser.command.trim() : '';
-        if (!/^[a-z0-9][a-z0-9._-]*$/.test(id) || !label || !command) return false;
-        if (reservedIds.has(id) || seenIds.has(id)) return false;
-        seenIds.add(id);
-        return true;
-    });
-}
-
-function expandCustomArgument(argument, uri) {
-    return String(argument)
-        .replaceAll('{file}', uri.fsPath)
-        .replaceAll('{uri}', uri.toString());
+function getCustomBrowserConfig() {
+    return normalizeCustomBrowsers(getConfiguration().get('customBrowsers', []));
 }
 
 async function launchCustomBrowser(browser, uri) {
-    const args = Array.isArray(browser.args) ? browser.args : ['{uri}'];
-    const expandedArgs = args.map(argument => expandCustomArgument(argument, uri));
-    const result = await launchDetached(browser.command, expandedArgs);
+    const args = expandCustomArguments(browser, uri);
+    const result = await launchDetached(browser.command, args);
 
     if (!result.ok) {
+        const detail = result.error && result.error.message
+            ? result.error.message
+            : 'Unknown launch error';
         vscode.window.showErrorMessage(
-            `Could not start ${browser.label}: ${result.error.message}. Check the custom browser command and arguments in settings.`
+            `Could not start ${browser.label}: ${detail}. Check the custom browser command and arguments in settings.`
         );
     }
 }
@@ -393,16 +218,17 @@ async function chooseBrowser(uri) {
     const target = getTargetUri(uri);
     if (!(await validateTarget(target))) return;
 
-    const enabledIds = new Set(getConfiguration().get('enabledBrowsers', ['chrome']));
-    const choices = Object.entries(BUILT_IN_BROWSERS)
-        .filter(([id, browser]) => enabledIds.has(id) && browser.platforms.includes(process.platform))
-        .map(([id, browser]) => ({
-            label: browser.label,
-            description: 'Built-in browser',
-            browserId: id
-        }));
+    const choices = getEnabledBuiltInBrowsers(
+        getConfiguration().get('enabledBrowsers', ['chrome']),
+        process.platform
+    ).map(browser => ({
+        label: browser.label,
+        description: 'Built-in browser',
+        browserId: browser.id
+    }));
 
-    for (const browser of getCustomBrowsers()) {
+    const customConfig = getCustomBrowserConfig();
+    for (const browser of customConfig.browsers) {
         choices.push({
             label: browser.label,
             description: `Custom · ${browser.command}`,
@@ -427,19 +253,28 @@ async function chooseBrowser(uri) {
     }
 }
 
-function activate(context) {
+function registerSafeCommand(context, command, handler) {
     context.subscriptions.push(
-        vscode.commands.registerCommand('openLocalBrowser.choose', chooseBrowser)
+        vscode.commands.registerCommand(command, async (...args) => {
+            try {
+                await handler(...args);
+            } catch (error) {
+                const detail = error && error.message ? error.message : String(error);
+                vscode.window.showErrorMessage(`Open Local Browser command failed: ${detail}`);
+            }
+        })
     );
+}
+
+function activate(context) {
+    registerSafeCommand(context, 'openLocalBrowser.choose', chooseBrowser);
 
     for (const browserId of Object.keys(BUILT_IN_BROWSERS)) {
-        context.subscriptions.push(
-            vscode.commands.registerCommand(`openLocalBrowser.open.${browserId}`, async uri => {
-                const target = getTargetUri(uri);
-                if (!(await validateTarget(target))) return;
-                await launchBuiltInBrowser(browserId, target.toString());
-            })
-        );
+        registerSafeCommand(context, `openLocalBrowser.open.${browserId}`, async uri => {
+            const target = getTargetUri(uri);
+            if (!(await validateTarget(target))) return;
+            await launchBuiltInBrowser(browserId, target.toString());
+        });
     }
 
     context.subscriptions.push(
