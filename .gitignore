@@ -1,0 +1,18 @@
+# VS Code
+.vscode-test/
+
+# Node.js
+node_modules/
+
+# Packaged extension artifacts
+*.vsix
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and coverage
+*.log
+coverage/

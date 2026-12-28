@@ -1,0 +1,11 @@
+.vscode/**
+.github/**
+.gitignore
+.vscodeignore
+AGENTS.md
+CONTRIBUTING.md
+SECURITY.md
+CHANGELOG.md
+DESIGN.md
+*.vsix
+test/**
