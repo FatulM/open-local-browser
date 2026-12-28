@@ -83,11 +83,6 @@
         "category": "Open Local Browser"
       },
       {
-        "command": "openLocalBrowser.open.arc",
-        "title": "Open with Arc",
-        "category": "Open Local Browser"
-      },
-      {
         "command": "openLocalBrowser.open.zen",
         "title": "Open with Zen Browser",
         "category": "Open Local Browser"
@@ -151,11 +146,6 @@
           "group": "navigation@6"
         },
         {
-          "command": "openLocalBrowser.open.arc",
-          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.arcVisible",
-          "group": "navigation@6"
-        },
-        {
           "command": "openLocalBrowser.open.zen",
           "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.zenVisible",
           "group": "navigation@6"
@@ -202,10 +192,6 @@
         },
         {
           "command": "openLocalBrowser.open.vivaldi",
-          "when": "false"
-        },
-        {
-          "command": "openLocalBrowser.open.arc",
           "when": "false"
         },
         {
@@ -261,7 +247,6 @@
               "safari",
               "opera",
               "vivaldi",
-              "arc",
               "zen",
               "neo",
               "comet"

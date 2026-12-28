@@ -33,7 +33,6 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
         'safari',
         'opera',
         'vivaldi',
-        'arc',
         'zen',
         'neo',
         'comet'
@@ -57,8 +56,16 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
     }
 
     assert.deepEqual(BUILT_IN_BROWSERS.safari.platforms, ['darwin']);
-    assert.equal(BUILT_IN_BROWSERS.arc.platforms.includes('linux'), false);
     assert.equal(BUILT_IN_BROWSERS.comet.platforms.includes('linux'), false);
+});
+
+test('the retired Arc browser is not exposed as a built-in preset', () => {
+    assert.equal(Object.prototype.hasOwnProperty.call(BUILT_IN_BROWSERS, 'arc'), false);
+    assert.deepEqual(normalizeEnabledBrowserIds(['arc']), []);
+    assert.deepEqual(getEnabledBuiltInBrowsers(['arc'], 'darwin'), []);
+    assert.equal(getBuiltInLaunchStrategy('arc', 'darwin'), null);
+    assert.equal(getBuiltInLaunchStrategy('arc', 'win32'), null);
+    assert.equal(getBuiltInLaunchStrategy('arc', 'linux'), null);
 });
 
 test('normalizeBrowserId trims and lowercases browser IDs', () => {
@@ -107,7 +114,6 @@ test('platform-specific launch strategies match built-in presets', () => {
         commands: ['google-chrome', 'google-chrome-stable', 'chrome']
     });
     assert.equal(getBuiltInLaunchStrategy('safari', 'linux'), null);
-    assert.equal(getBuiltInLaunchStrategy('arc', 'linux'), null);
     assert.equal(getBuiltInLaunchStrategy('comet', 'linux'), null);
     assert.equal(getBuiltInLaunchStrategy('unknown', 'linux'), null);
 });
@@ -180,6 +186,22 @@ test('normalizeCustomBrowsers rejects reserved built-in IDs', () => {
     assert.equal(result.errors.length, 2);
     assert.match(result.errors[0], /reserved/i);
     assert.match(result.errors[1], /reserved/i);
+});
+
+test('retired built-in IDs can be used for custom browser launchers', () => {
+    const result = normalizeCustomBrowsers([
+        { id: 'arc', label: 'My Custom Launcher', command: '/path/to/my-browser', args: ['{uri}'] }
+    ]);
+
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.browsers, [
+        {
+            id: 'arc',
+            label: 'My Custom Launcher',
+            command: '/path/to/my-browser',
+            args: ['{uri}']
+        }
+    ]);
 });
 
 test('normalizeCustomBrowsers rejects duplicate custom browser IDs', () => {

@@ -34,13 +34,18 @@ assert.ok(properties['openLocalBrowser.customBrowsers']);
 assert.deepEqual(properties['openLocalBrowser.enabledBrowsers'].default, ['chrome']);
 
 const builtInIds = new Set(Object.keys(BUILT_IN_BROWSERS));
+assert.equal(builtInIds.has('arc'), false, 'Retired Arc browser must not be a built-in preset');
 
 const commands = manifest.contributes.commands.map(command => command.command);
 assert.ok(commands.includes('openLocalBrowser.choose'));
-for (const command of commands.filter(id => id.startsWith('openLocalBrowser.open.'))) {
-    const browserId = command.slice('openLocalBrowser.open.'.length);
-    assert.ok(builtInIds.has(browserId), `Missing built-in browser definition: ${browserId}`);
-}
+const contributedBrowserIds = commands
+    .filter(id => id.startsWith('openLocalBrowser.open.'))
+    .map(id => id.slice('openLocalBrowser.open.'.length));
+assert.deepEqual(contributedBrowserIds.sort(), [...builtInIds].sort());
+
+const enabledBrowserEnum = properties['openLocalBrowser.enabledBrowsers'].items.enum;
+assert.deepEqual([...enabledBrowserEnum].sort(), [...builtInIds].sort());
+assert.equal(enabledBrowserEnum.includes('arc'), false);
 
 const explorerMenus = manifest.contributes.menus['explorer/context'];
 assert.ok(explorerMenus.some(item => item.command === 'openLocalBrowser.choose'));
@@ -48,6 +53,18 @@ for (const browserId of builtInIds) {
     assert.ok(
         explorerMenus.some(item => item.command === `openLocalBrowser.open.${browserId}`),
         `Missing Explorer menu contribution for ${browserId}`
+    );
+}
+for (const item of explorerMenus.filter(entry => entry.command.startsWith('openLocalBrowser.open.'))) {
+    const browserId = item.command.slice('openLocalBrowser.open.'.length);
+    assert.ok(builtInIds.has(browserId), `Stale Explorer menu contribution for ${browserId}`);
+}
+
+const commandPalette = manifest.contributes.menus.commandPalette;
+for (const browserId of builtInIds) {
+    assert.ok(
+        commandPalette.some(item => item.command === `openLocalBrowser.open.${browserId}` && item.when === 'false'),
+        `Missing Command Palette suppression for ${browserId}`
     );
 }
 
