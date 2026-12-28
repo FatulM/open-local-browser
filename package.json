@@ -5,6 +5,14 @@
   "version": "0.1.0",
   "publisher": "open-local-browser-community",
   "license": "BSD-3-Clause",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FatulM/open-local-browser"
+  },
+  "bugs": {
+    "url": "https://github.com/FatulM/open-local-browser/issues"
+  },
+  "homepage": "https://github.com/FatulM/open-local-browser#readme",
   "engines": {
     "vscode": "^1.90.0"
   },
