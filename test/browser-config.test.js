@@ -34,7 +34,7 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
         'opera',
         'vivaldi',
         'zen',
-        'neo',
+        'browseros-neo',
         'comet'
     ]);
 
@@ -61,22 +61,50 @@ test('built-in browser presets keep their expected IDs and platforms', () => {
     assert.equal(BUILT_IN_BROWSERS.comet.platforms.includes('linux'), false);
 });
 
-test('BrowserOS neo uses the verified macOS bundle identifier and Linux launcher', () => {
-    const browser = BUILT_IN_BROWSERS.neo;
+test('BrowserOS neo has exactly one built-in definition with the verified launchers', () => {
+    const browserOsNeoEntries = Object.entries(BUILT_IN_BROWSERS)
+        .filter(([, browser]) => browser.label === 'BrowserOS neo');
+    assert.deepEqual(browserOsNeoEntries.map(([id]) => id), ['browseros-neo']);
 
+    const browser = BUILT_IN_BROWSERS['browseros-neo'];
     assert.equal(browser.label, 'BrowserOS neo');
     assert.deepEqual(browser.platforms, ['darwin', 'linux']);
     assert.equal(browser.macBundleId, 'com.browseros.BrowserClaw');
     assert.equal(browser.macApplication, undefined);
     assert.deepEqual(browser.linuxCommands, ['browserclaw']);
-    assert.deepEqual(getBuiltInLaunchStrategy('neo', 'darwin'), {
+    assert.deepEqual(getBuiltInLaunchStrategy('browseros-neo', 'darwin'), {
         kind: 'mac-bundle',
         bundleId: 'com.browseros.BrowserClaw'
     });
-    assert.deepEqual(getBuiltInLaunchStrategy('neo', 'linux'), {
+    assert.deepEqual(getBuiltInLaunchStrategy('browseros-neo', 'linux'), {
         kind: 'detached-candidates',
         commands: ['browserclaw']
     });
+    assert.equal(getBuiltInLaunchStrategy('browseros-neo', 'win32'), null);
+});
+
+test('browseros-neo is opt-in while Chrome remains the only default-enabled browser', () => {
+    assert.deepEqual(normalizeEnabledBrowserIds(['chrome', 'browseros-neo']), ['chrome', 'browseros-neo']);
+    assert.deepEqual(
+        getEnabledBuiltInBrowsers(['chrome', 'browseros-neo'], 'darwin').map(browser => browser.id),
+        ['chrome', 'browseros-neo']
+    );
+    assert.deepEqual(
+        getEnabledBuiltInBrowsers(['chrome', 'browseros-neo'], 'linux').map(browser => browser.id),
+        ['chrome', 'browseros-neo']
+    );
+    assert.deepEqual(getEnabledBuiltInBrowsers(['chrome'], 'darwin').map(browser => browser.id), ['chrome']);
+    assert.deepEqual(getEnabledBuiltInBrowsers(undefined, 'darwin'), []);
+});
+
+test('the legacy neo ID is not accepted as a BrowserOS neo alias', () => {
+    assert.equal(Object.prototype.hasOwnProperty.call(BUILT_IN_BROWSERS, 'neo'), false);
+    assert.deepEqual(normalizeEnabledBrowserIds(['neo']), []);
+    assert.deepEqual(normalizeEnabledBrowserIds(['chrome', 'neo', 'browseros-neo']), ['chrome', 'browseros-neo']);
+    assert.deepEqual(getEnabledBuiltInBrowsers(['neo'], 'darwin'), []);
+    assert.deepEqual(getEnabledBuiltInBrowsers(['chrome', 'neo'], 'darwin').map(browser => browser.id), ['chrome']);
+    assert.equal(getBuiltInLaunchStrategy('neo', 'darwin'), null);
+    assert.equal(getBuiltInLaunchStrategy('neo', 'linux'), null);
     assert.equal(getBuiltInLaunchStrategy('neo', 'win32'), null);
 });
 
@@ -197,16 +225,34 @@ test('normalizeCustomBrowsers treats a non-array setting as invalid', () => {
     assert.match(result.errors[0], /array/i);
 });
 
-test('normalizeCustomBrowsers rejects reserved built-in IDs', () => {
+test('normalizeCustomBrowsers rejects reserved built-in IDs including browseros-neo', () => {
     const result = normalizeCustomBrowsers([
         { id: 'chrome', label: 'My Chrome', command: 'chrome' },
-        { id: 'safari', label: 'My Safari', command: 'safari' }
+        { id: 'safari', label: 'My Safari', command: 'safari' },
+        { id: 'browseros-neo', label: 'My BrowserOS neo', command: 'browseros-neo' }
     ]);
 
     assert.deepEqual(result.browsers, []);
-    assert.equal(result.errors.length, 2);
+    assert.equal(result.errors.length, 3);
     assert.match(result.errors[0], /reserved/i);
     assert.match(result.errors[1], /reserved/i);
+    assert.match(result.errors[2], /reserved/i);
+});
+
+test('neo is an ordinary custom ID and is not an alias for browseros-neo', () => {
+    const result = normalizeCustomBrowsers([
+        { id: 'neo', label: 'My Custom Launcher', command: '/path/to/my-browser', args: ['{uri}'] }
+    ]);
+
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.browsers, [
+        {
+            id: 'neo',
+            label: 'My Custom Launcher',
+            command: '/path/to/my-browser',
+            args: ['{uri}']
+        }
+    ]);
 });
 
 test('retired built-in IDs can be used for custom browser launchers', () => {

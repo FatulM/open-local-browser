@@ -89,7 +89,7 @@
         "category": "Open Local Browser"
       },
       {
-        "command": "openLocalBrowser.open.neo",
+        "command": "openLocalBrowser.open.browseros-neo",
         "title": "Open with BrowserOS neo",
         "category": "Open Local Browser"
       },
@@ -152,8 +152,8 @@
           "group": "navigation@6"
         },
         {
-          "command": "openLocalBrowser.open.neo",
-          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.neoVisible",
+          "command": "openLocalBrowser.open.browseros-neo",
+          "when": "resourceScheme == file && !explorerResourceIsFolder && resourceExtname in openLocalBrowser.supportedExtensions && openLocalBrowser.browser.browseros-neoVisible",
           "group": "navigation@6"
         },
         {
@@ -200,7 +200,7 @@
           "when": "false"
         },
         {
-          "command": "openLocalBrowser.open.neo",
+          "command": "openLocalBrowser.open.browseros-neo",
           "when": "false"
         },
         {
@@ -249,7 +249,7 @@
               "opera",
               "vivaldi",
               "zen",
-              "neo",
+              "browseros-neo",
               "comet"
             ]
           },

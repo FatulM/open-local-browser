@@ -35,6 +35,13 @@ assert.deepEqual(properties['openLocalBrowser.enabledBrowsers'].default, ['chrom
 
 const builtInIds = new Set(Object.keys(BUILT_IN_BROWSERS));
 assert.equal(builtInIds.has('arc'), false, 'Retired Arc browser must not be a built-in preset');
+assert.equal(builtInIds.has('browseros-neo'), true, 'BrowserOS neo must use the browseros-neo built-in ID');
+assert.equal(builtInIds.has('neo'), false, 'The legacy neo ID must not be a built-in browser or alias');
+assert.equal(BUILT_IN_BROWSERS['browseros-neo'].label, 'BrowserOS neo');
+assert.equal(
+    manifest.contributes.commands.find(item => item.command === 'openLocalBrowser.open.browseros-neo').title,
+    'Open with BrowserOS neo'
+);
 
 const commands = manifest.contributes.commands.map(command => command.command);
 assert.ok(commands.includes('openLocalBrowser.choose'));
