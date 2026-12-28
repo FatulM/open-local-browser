@@ -75,16 +75,20 @@ Example:
     ".gif",
     ".xml",
     ".json",
-    ".md"
+    ".md",
+    ".txt"
   ],
   "openLocalBrowser.enabledBrowsers": [
     "chrome",
+    "safari",
     "edge",
     "firefox",
-    "neo"
+    "browseros-neo"
   ]
 }
 ```
+
+**Note:** Safari is available as a built-in browser integration on macOS only. Other configured browsers depend on their availability on the user's operating system.
 
 ### `openLocalBrowser.extensions`
 
